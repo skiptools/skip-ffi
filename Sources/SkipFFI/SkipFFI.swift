@@ -158,13 +158,20 @@ public func registerNatives<T: AnyObject>(_ instance: T, frameworkName: String, 
             frameworkPath = absoluteBundlePath + "/../PackageFrameworks/\(frameworkName).framework/\(frameworkName)"
         } else { // SwiftPM doesn't set XCTestBundlePath and builds as a .dylib rather than a .framework
             var baseDir = FileManager.default.currentDirectoryPath + "/../../../../../.."
-            frameworkPath = baseDir + "/\(libx86)/debug/\(libpath)" // check for Intel
+            // prefer SwiftPM's .build/debug symlink to the active build output (e.g., .build/out/Products/Debug with Swift 6.4's swiftbuild), so stale triple-specific products don't shadow it
+            frameworkPath = baseDir + "/debug/\(libpath)"
+            if !FileManager.default.fileExists(atPath: frameworkPath) { // not in debug … check for Intel
+                frameworkPath = baseDir + "/\(libx86)/debug/\(libpath)"
+            }
             if !FileManager.default.fileExists(atPath: frameworkPath) { // no x86_64 … try ARM
                 frameworkPath = baseDir + "/\(libarm)/debug/\(libpath)"
             }
             if !FileManager.default.fileExists(atPath: frameworkPath) { // handle new Swift 6 addition of "destination" to the build plugin output hierarchy
                 baseDir += "/.."
-                frameworkPath = baseDir + "/\(libx86)/debug/\(libpath)" // check for Intel (again)
+                frameworkPath = baseDir + "/debug/\(libpath)" // check the debug symlink (again)
+                if !FileManager.default.fileExists(atPath: frameworkPath) { // check for Intel (again)
+                    frameworkPath = baseDir + "/\(libx86)/debug/\(libpath)"
+                }
                 if !FileManager.default.fileExists(atPath: frameworkPath) { // no x86_64 … try ARM (again)
                     frameworkPath = baseDir + "/\(libarm)/debug/\(libpath)"
                 }
